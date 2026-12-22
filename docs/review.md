@@ -1,5 +1,7 @@
 # What the benchmark measures
 
+See also the [tongs timing intervention and glasses phase diagnostics](../results/additional/README.md) for two more checks of what success means.
+
 ## The mouse counterexample
 
 The [native task](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_click_mouse_env.py#L592-L645) checks a position threshold and a left-button displacement threshold. When both hold, the display turns blue. Ten consecutive on-pad steps with the display blue suffice. A button pressed before entry can satisfy this rule. A release is optional.

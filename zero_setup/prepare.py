@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .sim import EXTRA_TASKS
 from .controller import WRISTS, default_calibration, model_path
+from .sim import EXTRA_TASKS
 
 DATASET = "DexJoCo/DexJoCo-Datasets-LeRobot"
 REVISION = "5a57c54e55dc5858dd9fb949c5f67c0c9716e6b3"

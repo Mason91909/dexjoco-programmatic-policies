@@ -2,6 +2,8 @@
 
 The reference platform was Ubuntu 22.04 on x86-64, Python 3.11.18, MuJoCo 3.4.0 and NVIDIA EGL (RTX 5080, driver 595.99.02). There is no neural network to train. CPU-only machines can inspect the published data and run the unit tests. The simulator requires a working renderer.
 
+Sections 2–4 describe the original four tasks. The [additional seven](../results/additional/README.md) use the same installation. They have their own preparation command, replay controls and audit scripts.
+
 ## 1. Install
 
 Run from the repository root. Use a clean Python 3.11 environment, with no unrelated packages on `PYTHONPATH`. On minimal Ubuntu installations the EGL driver, `libegl1`, `libgl1` and `libglib2.0-0` may be needed.

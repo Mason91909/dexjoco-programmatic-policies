@@ -1,6 +1,8 @@
 # How the policies use observations
 
-All four programs use **scheduled wrist images**. Mouse and hammer also use position feedback during pushing and striking. Microwave and assembly replay fixed trajectories after their last visual correction.
+For the other seven programs see [wrist landmarks and motion transfer](added-programs.md).
+
+The original four programs use **scheduled wrist images**. Mouse and hammer also use position feedback during pushing and striking. Microwave and assembly replay fixed trajectories after their last visual correction.
 
 ## Control interface and timing
 

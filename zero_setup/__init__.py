@@ -1,1 +1,1 @@
-"""Wrist RGB and proprioception policies for four DexJoCo tasks."""
+"""Wrist RGB and proprioception policies for eleven DexJoCo tasks."""

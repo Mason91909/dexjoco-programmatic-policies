@@ -2,15 +2,26 @@
 
 [中文说明](README.zh-CN.md) · [Policy walkthrough](docs/policies.md) · [Reproduction](docs/reproduction.md) · [Evaluation audit](docs/review.md) · [Trial data](results/README.md)
 
-**Can a robot adapt a known manipulation routine to a randomized scene without measuring the workpiece or the table by hand?** These four Python controllers use sparse wrist RGB, measured robot state and fixed robot calibration. You can inspect each decision, rerun each scene and check whether a simulator success matches the intended behavior.
+**Can a robot adapt a known manipulation routine to a randomized scene without measuring the workpiece or the table by hand?** These eleven task-specific Python controllers use sparse wrist RGB, measured robot state and fixed robot calibration. You can inspect each decision, rerun each scene and check whether a simulator success matches the intended behavior.
+
+**All 11 DexJoCo tasks** · 6 single-arm and 5 dual-arm · 200 test scenes per task · **74.6% native success** in the source environment. [Seven new matched comparisons](results/additional/README.md) test whether adapting a demonstration beats simply replaying it.
+
+![Seven additional tasks in simulation](figures/additional.gif)
+
+*Selected native successes from seeds 99900–99903. Each panel spans its own episode, normalized to a common duration. External views are for display only.*
+
+<details>
+<summary>Watch the original four tasks</summary>
 
 ![Four selected DexJoCo simulation runs with seed labels](figures/rollouts.gif)
 
 *Selected successes from earlier simulations, each compressed to six seconds. External cameras are for display only. Numbers identify scene seeds.*
 
+</details>
+
 ## What runs on the robot side
 
-An explicit task name selects a Python generator. It requests views at specific steps, estimates geometry from image features and measured wrist motion, and emits a target every 20 ms of simulated time. Mouse uses visual geometry and robot feedback. The other three programs each adapt one demonstration [selected on development scenes](docs/reproduction.md#development-data-and-selection).
+An explicit task name selects a Python generator. It requests views at specific steps, estimates geometry from image features and measured wrist motion, and emits a target every 20 ms of simulated time. Mouse uses visual geometry and robot feedback. The other ten each adapt a chosen demonstration. The original four programs are outlined here. See [the seven new programs](docs/added-programs.md) for the additional landmarks, feedback gains and development protocol.
 
 | Program | Visual observations, zero-based steps | Execution |
 |---|---|---|
@@ -23,7 +34,25 @@ This is a **fixed program baseline** inspired by [Code as Policies](https://code
 
 ## Results under `rand_full`
 
-Each task uses two batches of 100 environment seeds. The first results column uses a separate Python environment with an installed simulator wheel. The second repeats the same seeds with a source checkout. **Do not pool the columns.** Outcomes differed for 27 of the 800 scenes.
+### Seven new tasks with a replay control
+
+Both variants use the same demonstration and the same 200 environment seeds per task. Replay executes the unmodified targets. The program can change visual alignment, timing and wrist feedback. Across the seven tasks, native success rose from **314/1,400 (22.4%)** to **986/1,400 (70.4%)**.
+
+| Task | Raw replay | Program | Change in percentage points |
+|---|---:|---:|---:|
+| Pinch tongs | 4.5% | 100.0% | +95.5 |
+| Water plant | 32.5% | 95.0% | +62.5 |
+| Pick bucket | 80.0% | 82.0% | +2.0 |
+| Take a photograph | 5.0% | 73.0% | +68.0 |
+| Unlock iPad | 4.0% | 71.0% | +67.0 |
+| Hanoi, last two moves | 10.5% | 48.5% | +38.0 |
+| Fold glasses | 20.5% | 23.5% | +3.0 |
+
+Bucket and glasses show no clear improvement over replay. **Native tongs success can count pinches before lifting.** In 30 separate paired trials, retiming the fingers improved three complete open–close–reopen cycles while lifted from 0/30 to 28/30. [Read the paired counts, scoring audit and glasses failure analysis](results/additional/README.md).
+
+### Original four tasks
+
+The source column below and the seven program scores above give 1,641/2,200. Each task uses two batches of 100 environment seeds. The first results column uses a separate Python environment with an installed simulator wheel. The second repeats the same seeds with a source checkout. **Do not pool the columns.** Outcomes differed for 27 of the 800 scenes.
 
 | Simulator criterion | Installed | Source checkout |
 |---|---:|---:|
@@ -65,15 +94,19 @@ export MUJOCO_GL=egl
 python -m zero_setup.evaluate --tasks mouse --start 99500 --mouse-mode click --output runs/tap
 ```
 
-The full run covers four tasks and the mouse comparison.
+After installing the simulator above, choose either or both studies.
 
 ```bash
 python -m pip install -e '.[data]' -c constraints.txt
 python -m zero_setup.prepare           # 11 verified files, about 1.11 GB
-WORKERS=2 bash scripts/reproduce.sh    # 800 + 200 trials, resumable
+WORKERS=2 bash scripts/reproduce.sh    # original four + paired mouse, 1,000 episodes
+
+# Additional seven programs and matched raw replay, 2,800 episodes
+python -m zero_setup.prepare --tasks water ipad bucket glasses tongs photo hanoi  # 2.22 GB
+WORKERS=2 bash scripts/reproduce_additional.sh
 ```
 
-Find `runs/reproduction/{main,mouse}.csv` and per-trial JSON there. [Configuration, local data, exact seeds and troubleshooting](docs/reproduction.md).
+Both scripts resume verified trials. See `runs/reproduction/{main,mouse}.csv` and `runs/additional/summary/pairs.csv`. Run `python -m scripts.report_suite` to check the published eleven-task scores without simulation. [Configuration, local data, exact seeds and troubleshooting](docs/reproduction.md).
 
 ## Controller interface
 
