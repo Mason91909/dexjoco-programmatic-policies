@@ -1,5 +1,7 @@
 # Reading the trial records
 
+This directory contains local simulations only. See the [published DexJoCo reference tables](../docs/dexjoco-baselines.md) separately. The experimental protocols are not matched for ranking.
+
 For the **seven added tasks**, see [paired results and audits](additional/README.md). The rest of this page documents the original four.
 
 One row represents one simulated episode. Failures are included. A scene seed can appear in multiple tasks or variants. Use `(task, mouse_mode, seed)` as a key **within a file**. Run `python -m zero_setup.summary` for the installed environment or add `--source` for the repeat. [Development trials](development.csv) are excluded from both summaries.

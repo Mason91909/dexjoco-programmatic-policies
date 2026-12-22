@@ -32,7 +32,13 @@ An explicit task name selects a Python generator. It requests views at specific 
 
 This is a **fixed program baseline** inspired by [Code as Policies](https://code-as-policies.github.io/). There is no language model at runtime or natural-language task interface. Task-specific colors, geometry, timing and the robot setup are prior knowledge. We test transfer to new initial conditions within known tasks. Generalization to unseen objects, automatic program synthesis and hardware safety remain untested.
 
-## Results under `rand_full`
+## Task performance
+
+**[Official DexJoCo baselines](docs/dexjoco-baselines.md)** are on a separate reference page. It preserves the website scores and both paper revisions by task and randomization setting.
+
+### Scope of the local `rand_full` study
+
+These exploratory results describe fixed, task-specific programs. Demonstration selection and controller tuning used development scenes. The observation schedule, control timing and test episodes were not matched to the published study. The seven replay controls below are paired within this project.
 
 ### Seven new tasks with a replay control
 

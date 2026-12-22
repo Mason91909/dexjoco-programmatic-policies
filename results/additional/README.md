@@ -2,6 +2,8 @@
 
 [中文报告](../../docs/eleven-tasks.zh-CN.md) · [Controller design and selection](../../docs/added-programs.md) · [Scoring rules](../../docs/new-task-criteria.md) · [1,400 pairs](pairs.csv) · [Builds](builds.json) · [Original four tasks](../README.md)
 
+These are exploratory runs of task-specific programs. The [DexJoCo authors’ published results](../../docs/dexjoco-baselines.md) have a separate protocol. Differences in development, observations, timing and evaluation scenes preclude a head-to-head ranking.
+
 The original four tasks averaged **81.9%** in the source environment. The seven added tasks averaged **70.4%** versus **22.4%** for replay. All eleven together reached **74.6%** (1,641/2,200). This is a descriptive mean of native success rates across eleven individually written programs. We use [the original source run](../source-main.csv) with mouse push exactly once. The wheel repeat, mouse tapping experiment, development, audits and preview are excluded.
 
 ## Does the complete program improve on replay?
