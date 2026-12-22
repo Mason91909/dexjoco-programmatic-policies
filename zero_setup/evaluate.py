@@ -10,7 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .sim import TASKS, evaluate_episode
+from .sim import EXTRA_TASKS, TASKS, evaluate_episode
 
 PACKAGE = Path(__file__).resolve().parent
 
@@ -21,7 +21,7 @@ def digest(data):
     return sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def provenance(key, mouse_mode="push"):
+def provenance(key, mouse_mode="push", replay=False):
     """Identify the policy, evaluation code and runtime used for a resumable run."""
     import cv2
 
@@ -38,6 +38,15 @@ def provenance(key, mouse_mode="push"):
             f"{key}.py",
         )
     }
+    if key in EXTRA_TASKS:
+        # Include any shared geometry used by the new policies in the signature.
+        files["replay.py"] = PACKAGE / "replay.py"
+        files[f"fit_{key}.py"] = PACKAGE / f"fit_{key}.py"
+        files["prepare.py"] = PACKAGE / "prepare.py"
+        if key in ("bucket", "glasses", "hanoi"):
+            files["transfer.py"] = PACKAGE / "transfer.py"
+        for name in ("assembly", "mouse", "microwave", "hammer"):
+            files[f"{name}.py"] = PACKAGE / f"{name}.py"
     if key != "mouse":
         model = model_path(key)
         if not model.is_file():
@@ -48,6 +57,7 @@ def provenance(key, mouse_mode="push"):
     elif mouse_mode == "click":
         files["click.py"] = PACKAGE / "click.py"
     return {
+        **({"variant": "replay" if replay else "policy"} if key in EXTRA_TASKS else {}),
         "files": {f: sha256(p.read_bytes()).hexdigest() for f, p in files.items()},
         "mouse_mode": mouse_mode if key == "mouse" else None,
         "packages": {p: version(p) for p in ("numpy", "scipy", "gymnasium", "mujoco", "dexjoco")},
@@ -57,7 +67,7 @@ def provenance(key, mouse_mode="push"):
     }
 
 
-def read_record(path, key, seed, signature, mouse_mode="push"):
+def read_record(path, key, seed, signature, mouse_mode="push", replay=False):
     """Refuse incompatible or damaged records instead of silently reusing them."""
     row = json.loads(path.read_text(encoding="utf-8"))
     checksum = row.pop("record_sha256", None)
@@ -66,6 +76,10 @@ def read_record(path, key, seed, signature, mouse_mode="push"):
     if (
         (row["task"], row["env"], row["seed"]) != (key, TASKS[key].name, seed)
         or row["mouse_mode"] != (mouse_mode if key == "mouse" else None)
+        or (
+            key in EXTRA_TASKS
+            and row["provenance"]["variant"] != ("replay" if replay else "policy")
+        )
         or row["version"] != signature
         or digest(row["provenance"]) != signature
     ):
@@ -88,8 +102,9 @@ def _write_record(path, row):
 
 
 def _run(job):
-    path, key, seed, signature, mouse_mode = job
-    sources = provenance(key, mouse_mode)
+    path, key, seed, signature, mouse_mode, *options = job
+    replay = bool(options and options[0])
+    sources = provenance(key, mouse_mode, replay)
     if digest(sources) != signature:
         raise RuntimeError(f"Runtime or code changed while evaluating {key}")
     row = {
@@ -100,7 +115,7 @@ def _run(job):
         "version": signature,
         "provenance": sources,
         "mouse_mode": sources["mouse_mode"],
-        **evaluate_episode(key, seed, mouse_mode),
+        **evaluate_episode(key, seed, mouse_mode, replay=replay),
     }
     row["record_sha256"] = digest(row)
     _write_record(path, row)
@@ -116,6 +131,9 @@ def main(argv=None):
         default="push",
         help="use a separate output directory when changing mouse modes",
     )
+    parser.add_argument(
+        "--replay", action="store_true", help="Uncorrected template control for additional tasks"
+    )
     parser.add_argument("--start", type=int, default=99000, help="first environment seed")
     parser.add_argument("--count", type=int, default=1, help="episodes per task")
     parser.add_argument("--workers", type=int, default=1, help="concurrent isolated processes")
@@ -125,6 +143,8 @@ def main(argv=None):
         parser.error("each task must appear only once")
     if args.mouse_mode == "click" and args.tasks != ["mouse"]:
         parser.error("--mouse-mode click is only valid for --tasks mouse")
+    if args.replay and any(key not in EXTRA_TASKS for key in args.tasks):
+        parser.error("--replay is only available for the seven new tasks")
     if args.count < 1 or args.workers < 1:
         parser.error("--count and --workers must be positive")
     if args.start < 0 or args.start + args.count > 2**32:
@@ -135,13 +155,13 @@ def main(argv=None):
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
         os.environ.setdefault(name, "1")
 
-    signatures = {key: digest(provenance(key, args.mouse_mode)) for key in args.tasks}
+    signatures = {key: digest(provenance(key, args.mouse_mode, args.replay)) for key in args.tasks}
     totals = {key: 0 for key in args.tasks}
     jobs = []
     for seed in range(args.start, args.start + args.count):
         for key in args.tasks:
             path = args.output / key / f"{seed}.json"
-            job = (path, key, seed, signatures[key], args.mouse_mode)
+            job = (path, key, seed, signatures[key], args.mouse_mode, args.replay)
             if path.exists():
                 totals[key] += read_record(*job)["success"]
             else:

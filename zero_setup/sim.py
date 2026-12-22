@@ -24,6 +24,17 @@ TASKS = {
     "microwave": Task("bimanual_microwave_cook", 1100, _DUAL),
     "assembly": Task("bimanual_assembly", 1500, _DUAL),
 }
+MAIN_TASKS = tuple(TASKS)
+EXTRA_TASKS = {
+    "water": Task("water_plant", 1000, _SINGLE),
+    "ipad": Task("bimanual_unlock_ipad", 1200, _DUAL),
+    "bucket": Task("pick_bucket", 1200, _SINGLE),
+    "glasses": Task("fold_glasses", 1200, _SINGLE),
+    "tongs": Task("pinch_tongs", 1000, _SINGLE),
+    "photo": Task("bimanual_photograph", 1000, _DUAL),
+    "hanoi": Task("bimanual_hanoi", 1500, _DUAL),
+}
+TASKS.update(EXTRA_TASKS)
 TIME_TOLERANCE_S = 1e-5
 
 
@@ -129,7 +140,8 @@ def rollout(env, task, controller):
     dt = raw._model.opt.timestep * raw._n_substeps
     if not math.isfinite(dt) or dt <= 0:
         raise RuntimeError("Invalid simulator timestep")
-    render = raw._viewer.render
+    renderer = getattr(raw, "_mj_viewer", None) or raw._viewer
+    render = renderer.render
     rgb = []
     commands = sha256()
     diagnostics = {"max_xyz_step_m": 0.0}
@@ -158,7 +170,7 @@ def rollout(env, task, controller):
 
             # step() returns the *next* observation. Preserve DexJoCo's native
             # renderer (including camera order) on each requested timestep.
-            raw._viewer.render = render if controller.needs() else _skip_render
+            renderer.render = render if controller.needs() else _skip_render
             obs, _, terminated, truncated, info = env.step(action)
             # Diagnostics are post-action and read-only. Never call methods that
             # update task counters, and never feed these values back to the policy.
@@ -191,10 +203,10 @@ def rollout(env, task, controller):
                 }
         raise RuntimeError(f"{task.name} exceeded its native step limit without terminating")
     finally:
-        raw._viewer.render = render
+        renderer.render = render
 
 
-def evaluate_episode(key, seed, mouse_mode="push", *, model=None):
+def evaluate_episode(key, seed, mouse_mode="push", *, model=None, replay=False):
     """Use the benchmark's rand_full setting, with dynamics randomization disabled."""
     import cv2
     from dexjoco.tasks import CONFIG_MAPPING
@@ -203,7 +215,7 @@ def evaluate_episode(key, seed, mouse_mode="push", *, model=None):
 
     cv2.setNumThreads(1)
     task = TASKS[key]
-    controller = Controller(key, mouse_mode=mouse_mode, model=model)
+    controller = Controller(key, mouse_mode=mouse_mode, model=model, replay=replay)
     env = CONFIG_MAPPING[task.name]().get_environment(
         policy_mode=True,
         render_mode="rgb_array",

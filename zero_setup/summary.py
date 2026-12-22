@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from .evaluate import digest
-from .sim import TASKS
+from .sim import MAIN_TASKS, TASKS
 
 FIELDS = (
     "task",
@@ -105,7 +105,7 @@ def validate(rows, protocol=None):
     if protocol == "main":
         expected = {
             (k, "push" if k == "mouse" else ""): set(range(99000, 99100)) | set(range(99300, 99400))
-            for k in TASKS
+            for k in MAIN_TASKS
         }
     elif protocol == "mouse":
         expected = {("mouse", mode): set(range(99500, 99600)) for mode in ("push", "click")}

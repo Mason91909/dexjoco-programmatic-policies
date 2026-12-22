@@ -13,6 +13,13 @@ PACKAGE = Path(__file__).resolve().parent
 WRISTS = {
     "mouse": ("wrist",),
     "hammer": ("wrist",),
+    "water": ("wrist",),
+    "bucket": ("wrist",),
+    "glasses": ("wrist",),
+    "tongs": ("wrist",),
+    "ipad": ("wrist_left", "wrist_right"),
+    "photo": ("wrist_left", "wrist_right"),
+    "hanoi": ("wrist_left", "wrist_right"),
     "assembly": ("wrist_left", "wrist_right"),
     "microwave": ("wrist_left", "wrist_right"),
 }
@@ -56,7 +63,7 @@ def read_model(task):
 class Controller:
     """One instance per episode. Request images with needs() before each command()."""
 
-    def __init__(self, task, calibration=None, model=None, *, mouse_mode="push"):
+    def __init__(self, task, calibration=None, model=None, *, mouse_mode="push", replay=False):
         if task not in WRISTS:
             raise ValueError(f"Expected one of {tuple(WRISTS)}")
         if mouse_mode not in ("push", "click") or (task != "mouse" and mouse_mode != "push"):
@@ -66,6 +73,10 @@ class Controller:
         self.d = 23 * len(self.wrists)
         self.cal = default_calibration(task) if calibration is None else dict(calibration)
         module = "click" if mouse_mode == "click" else task
+        if replay:
+            if task in ("mouse", "hammer", "microwave", "assembly"):
+                raise ValueError("Replay is defined only for the seven additional tasks")
+            module = "replay"
         self.program = importlib.import_module(f"zero_setup.{module}")
         self.frames = {0: self.wrists, **self.program.FRAMES}
         if not all(key in self.wrists for views in self.frames.values() for key in views):
