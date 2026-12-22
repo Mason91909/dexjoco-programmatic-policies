@@ -1,0 +1,14 @@
+{
+  "single": {
+    "principal_px": [319.5,319.5],
+    "fov_y_deg": 60,
+    "camera_offset_m": [0.14,0.03,0.04],
+    "camera_quat_wxyz": [-0.353553,0.612372,-0.612372,0.352553]
+  },
+  "dual": {
+    "principal_px": [319.5,319.5],
+    "fov_y_deg": 60,
+    "camera_offset_m": [0.14,0.03,0.04],
+    "camera_quat_wxyz": [-0.353553,0.612372,-0.612372,0.353553]
+  }
+}

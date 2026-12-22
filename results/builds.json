@@ -1,0 +1,177 @@
+{
+  "106bf83a4ecdbb0e5733d23ce14e4dd509f4adb40311e5f3088bb8f3b2c814cc": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "mouse.py": "d1343aee1d796fd1d2e18856fc07186b92b024e6779e94ff890370b6233eead0",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": "push",
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "630cf8407b3ef2b3fe4eea4909d525d19c9a8e321fcc2066a842a00426394ae5": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "assembly.py": "a7eb6c91a4e7618ace4616dfcdd1cdcc59aeda2d8759174037aff658730964d6",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "models/assembly.npz": "c5d8665422d129e402121a5a90c1dd471e17d499fdcef9cb76d2ccf02f80f2c1",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "9c8f73548d30afed148299d6a25e419df82ef2445192d492760f82b9980a7acf": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "hammer.py": "82b0cdca69f6d854ffd1617b418605fceb3198d5e862ee92f6a351d1f4b71ad7",
+      "models/hammer.npz": "7e2bc818ddee2a717354378813486bb431d316e1186b9e61d0a2d396b3c55931",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "9e687fcb2d79e2aa75f0f88aa3acc79b486a2327c0953fb2c8c16c079439ec11": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "hammer.py": "82b0cdca69f6d854ffd1617b418605fceb3198d5e862ee92f6a351d1f4b71ad7",
+      "models/hammer.npz": "5995a971cf15f1330a17d8b24c9d793642a7a6d93be4f57d7051d83f52691e2a",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "ac56f1e99f223603efa065f32f041cf676613786a09ca1de3c770d45e2d928b4": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "assembly.py": "a7eb6c91a4e7618ace4616dfcdd1cdcc59aeda2d8759174037aff658730964d6",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "models/assembly.npz": "8d776489753d2ba60a00f1a67f58f4501a507adcab8e988b2671adff13409f97",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "c432beee8317a982a8b50a8a04508e78d9cddc5242538b951e2b53116426e0a1": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "microwave.py": "b90fea10ce5715f350249c65a35e64c105f1338017e52b9e782d0e1e2152f571",
+      "models/microwave.npz": "58c45f7f14aed79f6bc33ceebd80053f0472a22ecf4f02fb941d222f19c64c65",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "cad174079b7ca836b5a051166d58f790a2925355dc815e27005d7e7a45f77047": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "click.py": "8ac1ba310d3ff31871d61b08650fad664e4d5ca05497795325d5f7d08a81d789",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "mouse.py": "d1343aee1d796fd1d2e18856fc07186b92b024e6779e94ff890370b6233eead0",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": "click",
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  },
+  "eee41d9223b2a03358dd75104221616f6f7d2f9d4a751429fe0a3a4972e27b77": {
+    "files": {
+      "__init__.py": "f676698f61b98322cb596d2cf6b098c9d931f38a8a2e698c96fc240ece58db99",
+      "calibration.json": "a11b4af6b1181430e1141ca5dfa7d7b8b5257fd9bdc2dd8742aa0c4075d3329b",
+      "controller.py": "2e6858fb7f4af1cbdcf2300da6ff2b1dddd209f517a9d98f8baac260f61646fc",
+      "evaluate.py": "5ce5992482086d3b0fea0070e522bceeaf47cd37e42c40d05a07b73f480b35bc",
+      "microwave.py": "b90fea10ce5715f350249c65a35e64c105f1338017e52b9e782d0e1e2152f571",
+      "models/microwave.npz": "edf9fef82d5b3266a77f652d8223c6d3e9765b720190d22745ff446abb0974af",
+      "sim.py": "b844bbc7b299670acc78babfeb6dd7ad2952118d303b3308ad5e8f6c6b48c579"
+    },
+    "mouse_mode": null,
+    "mujoco_gl": "egl",
+    "opencv": "4.11.0",
+    "packages": {
+      "dexjoco": "0.0.1",
+      "gymnasium": "1.0.0",
+      "mujoco": "3.4.0",
+      "numpy": "1.26.4",
+      "scipy": "1.17.1"
+    },
+    "python": "3.11.18"
+  }
+}

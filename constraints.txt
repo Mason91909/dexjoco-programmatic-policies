@@ -1,0 +1,14 @@
+# Key versions from the installed reference run (Python 3.11, Linux x86-64).
+# These constraints supplement the direct pins in pyproject.toml.
+mujoco==3.4.0
+gymnasium==1.0.0
+PyOpenGL==4.0.0
+glfw==2.11.1
+pillow==13.0.0
+imageio==2.39.0
+PyYAML==6.0.5
+huggingface_hub==1.33.0
+jax==0.7.1
+jaxlib==0.7.1
+zarr==2.18.7
+numcodecs==0.15.2

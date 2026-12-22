@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dexjoco-programmatic-policies"
+version = "0.1.0"
+description = "Auditable wrist-camera manipulation policies and evaluation diagnostics for four DexJoCo tasks"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = "MIT"
+dependencies = [
+    "numpy==1.26.4",
+    "scipy==1.17.1",
+    "opencv-python==4.11.0.86",
+]
+
+[project.optional-dependencies]
+data = ["av==17.1.0", "pyarrow==23.0.0", "huggingface_hub>=0.26,<2"]
+sim = [
+    "dexjoco @ https://github.com/brave-eai/dexjoco/archive/8d23b0fab23b17a58c4b55f3942e17013aaf8267.zip#subdirectory=dexjoco",
+]
+dev = ["pytest>=8,<10", "ruff>=0.10"]
+
+[tool.setuptools]
+packages = ["zero_setup"]
+
+[tool.setuptools.package-data]
+zero_setup = ["calibration.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[project.urls]
+Repository = "https://github.com/919095356/dexjoco-programmatic-policies"
+Issues = "https://github.com/919095356/dexjoco-programmatic-policies/issues"

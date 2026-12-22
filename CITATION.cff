@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite this software if you use the policies or trial records. Please cite DexJoCo separately."
+title: "DexJoCo Programmatic Policies"
+type: software
+authors:
+  - name: "DexJoCo Programmatic Policies contributors"
+repository-code: "https://github.com/919095356/dexjoco-programmatic-policies"
+version: "0.1.0"
+license: MIT
+keywords:
+  - robotics
+  - dexterous manipulation
+  - evaluation
+  - wrist cameras
