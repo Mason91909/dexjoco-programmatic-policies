@@ -1,0 +1,12 @@
+task,env,arms,n,successes,success_pct,replay_n,replay_successes,replay_pct,gains,losses
+mouse,click_mouse,1,200,176,88.0,,,,,
+hammer,hammer_nail,1,200,130,65.0,,,,,
+water,water_plant,1,200,190,95.0,200,65,32.5,126,1
+bucket,pick_bucket,1,200,164,82.0,200,160,80.0,19,15
+glasses,fold_glasses,1,200,47,23.5,200,41,20.5,26,20
+tongs,pinch_tongs,1,200,200,100.0,200,9,4.5,191,0
+microwave,bimanual_microwave_cook,2,200,174,87.0,,,,,
+assembly,bimanual_assembly,2,200,175,87.5,,,,,
+ipad,bimanual_unlock_ipad,2,200,142,71.0,200,8,4.0,134,0
+photo,bimanual_photograph,2,200,146,73.0,200,10,5.0,142,6
+hanoi,bimanual_hanoi,2,200,97,48.5,200,21,10.5,86,10

@@ -1,16 +1,12 @@
 """Summarize the 11 source-environment tasks and the separate diagnostic cohorts."""
 
 import csv
-import json
 from collections import Counter
-from pathlib import Path
 
-from zero_setup.paired import SEEDS, check
-from zero_setup.sim import EXTRA_TASKS, MAIN_TASKS, TASKS
-from zero_setup.summary import validate
+from .scorecard import RESULTS as ROOT
+from .scorecard import verify
 
-ROOT = Path(__file__).resolve().parents[1] / "results"
-EXTRA = ROOT / "additional"
+CONTROLS = ROOT / "controls"
 
 
 def read(path):
@@ -28,36 +24,29 @@ def verify_seeds(rows, expected):
 
 
 def suite():
-    original = read(ROOT / "source-main.csv")
-    validate(original)
-    added = read(EXTRA / "pairs.csv")
-    check(added, json.loads((EXTRA / "builds.json").read_text()))
-    wins = {}
-    for k in TASKS:
-        new = k in EXTRA_TASKS
-        rows = [r for r in (added if new else original) if r["task"] == k]
-        verify_seeds(rows, SEEDS)
-        if k == "mouse" and any(r["mouse_mode"] != "push" for r in rows):
-            raise ValueError("The original mouse baseline is push")
-        wins[k] = total(rows, "policy_success" if new else "success")
-        print(f"{k:10} {wins[k]:3d}/{len(rows)} = {wins[k] / len(rows):.1%}")
-    for name, tasks in [("Original", MAIN_TASKS), ("Added", EXTRA_TASKS), ("All", TASKS)]:
-        n = len(tasks) * len(SEEDS)
-        count = sum(wins[k] for k in tasks)
-        print(f"{name} programs: {count}/{n} = {count / n:.2%}")
-    print(f"Added replay: {total(added, 'replay_success')}/{len(added)}")
-    print(f"Identical first view: {total(added, 'same_first_rgb')}/{len(added)}")
+    rows = verify()
+    for row in rows:
+        print(f"{row['task']:10} {row['successes']:3}/{row['n']} = {row['success_pct']}%")
+    count = total(rows, "successes")
+    n = total(rows, "n")
+    print(f"All policies: {count}/{n} = {count / n:.2%}")
+    paired = [r for r in rows if r["replay_n"]]
+    print(
+        f"Matched controls: {total(paired, 'successes')} policy successes "
+        f"vs {total(paired, 'replay_successes')} replay successes "
+        f"on {total(paired, 'replay_n')} seed pairs"
+    )
 
 
 def audits():
-    glasses = read(EXTRA / "glasses-audit.csv")
+    glasses = read(CONTROLS / "glasses-audit.csv")
     verify_seeds(glasses, range(99700, 99740))
     print("Glasses:", dict(Counter(r["outcome"] for r in glasses)))
     for key in ("folded_ever", "inside_ever", "simultaneous_ever", "native"):
         print(f"  {key}: {total(glasses, key)}/{len(glasses)}")
-    audit = read(EXTRA / "tongs-audit.csv")
+    audit = read(CONTROLS / "tongs-audit.csv")
     verify_seeds(audit, range(99700, 99730))
-    timing = read(EXTRA / "tongs-timing.csv")
+    timing = read(CONTROLS / "tongs-timing.csv")
     variants = {
         name: [r for r in timing if r["variant"] == name] for name in ("original", "retimed")
     }

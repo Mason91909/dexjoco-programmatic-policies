@@ -34,17 +34,22 @@ FIELDS = (
 )
 
 
-def pair(root):
+def pair(root, *, policy_runs=None):
+    """Pair replayable tasks, optionally reusing an entire policy suite."""
     records = {}
     builds = {}
     for mode in MODES:
-        rows = read_runs([root / mode])
+        use_suite = mode == "policy" and policy_runs is not None
+        directory = policy_runs if use_suite else root / mode
+        rows = read_runs([directory])
         validate(rows)
+        if use_suite:
+            rows = [r for r in rows if r["task"] in EXTRA_TASKS]
         table = {(r["task"], r["seed"]): r for r in rows}
         if set(table) != {(task, seed) for task in EXTRA_TASKS for seed in SEEDS}:
             raise ValueError(f"Wrong task or seed set in {mode}")
         for task in EXTRA_TASKS:
-            path = root / mode / task / f"{SEEDS[0]}.json"
+            path = directory / task / f"{SEEDS[0]}.json"
             row = json.loads(path.read_text())
             if row["provenance"]["variant"] != mode:
                 raise ValueError(f"Wrong variant in {path}")
@@ -119,28 +124,34 @@ def report(rows):
         )
 
 
+def export(root, output, *, policy_runs=None):
+    rows, builds = pair(root, policy_runs=policy_runs)
+    check(rows, builds)
+    output.mkdir(exist_ok=True, parents=True)
+    with (output / "pairs.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    (output / "builds.json").write_text(
+        json.dumps(builds, sort_keys=True, indent=2) + "\n"
+    )
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=Path, help="Parent of policy/ and replay/ logs")
+    parser.add_argument("--policy-runs", type=Path, help="Reuse a suite policy log directory")
     parser.add_argument("--output", type=Path, help="Destination for a new comparison")
     args = parser.parse_args()
     if args.runs:
         if not args.output:
             parser.error("Specify a separate --output directory for exported trials")
-        rows, builds = pair(args.runs)
-        check(rows, builds)
-        args.output.mkdir(exist_ok=True, parents=True)
-        with (args.output / "pairs.csv").open("w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
-        (args.output / "builds.json").write_text(
-            json.dumps(builds, sort_keys=True, indent=2) + "\n"
-        )
+        rows = export(args.runs, args.output, policy_runs=args.policy_runs)
     else:
-        if args.output:
-            parser.error("--output requires --runs")
-        folder = Path("results/additional")
+        if args.output or args.policy_runs:
+            parser.error("--output and --policy-runs require --runs")
+        folder = Path("results/controls")
         with (folder / "pairs.csv").open(newline="") as f:
             rows = list(csv.DictReader(f))
         check(rows, json.loads((folder / "builds.json").read_text()))

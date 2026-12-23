@@ -132,7 +132,9 @@ def main(argv=None):
         help="use a separate output directory when changing mouse modes",
     )
     parser.add_argument(
-        "--replay", action="store_true", help="Uncorrected template control for additional tasks"
+        "--replay",
+        action="store_true",
+        help="Use the raw demonstration for tasks with a replay control",
     )
     parser.add_argument("--start", type=int, default=99000, help="first environment seed")
     parser.add_argument("--count", type=int, default=1, help="episodes per task")
@@ -144,7 +146,7 @@ def main(argv=None):
     if args.mouse_mode == "click" and args.tasks != ["mouse"]:
         parser.error("--mouse-mode click is only valid for --tasks mouse")
     if args.replay and any(key not in EXTRA_TASKS for key in args.tasks):
-        parser.error("--replay is only available for the seven new tasks")
+        parser.error("--replay requires a task with a raw demonstration: " + ", ".join(EXTRA_TASKS))
     if args.count < 1 or args.workers < 1:
         parser.error("--count and --workers must be positive")
     if args.start < 0 or args.start + args.count > 2**32:

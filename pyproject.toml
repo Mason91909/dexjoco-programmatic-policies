@@ -36,5 +36,5 @@ line-length = 100
 target-version = "py311"
 
 [project.urls]
-Repository = "https://github.com/919095356/dexjoco-programmatic-policies"
-Issues = "https://github.com/919095356/dexjoco-programmatic-policies/issues"
+Repository = "https://github.com/Mason91909/dexjoco-programmatic-policies"
+Issues = "https://github.com/Mason91909/dexjoco-programmatic-policies/issues"

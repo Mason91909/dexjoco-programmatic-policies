@@ -1,52 +1,41 @@
-# Rebuilding the demonstration templates
+# Demonstrations and calibration
 
-Mouse works without any dataset. Each of the ten remaining programs uses one fixed demonstration from the [DexJoCo LeRobot `rand_full` release](https://huggingface.co/datasets/DexJoCo/DexJoCo-Datasets-LeRobot/tree/5a57c54e55dc5858dd9fb949c5f67c0c9716e6b3/dexjoco_lerobot_datasets_rand_full). The repository ships the extraction code and robot hand-eye calibration. Each template is built locally on CPU. Preparation needs neither a simulator nor a graphics device.
+Each program uses the same [fixed camera calibration](../zero_setup/calibration.json). The geometry-only routine plans from wrist images and measured state. Each demonstration-based program uses one selected episode from the [DexJoCo LeRobot rand_full dataset](https://huggingface.co/datasets/DexJoCo/DexJoCo-Datasets-LeRobot/tree/5a57c54e55dc5858dd9fb949c5f67c0c9716e6b3/dexjoco_lerobot_datasets_rand_full). The template builders run on CPU.
 
-Development trials influenced template selection and controller tuning. See [how the seven added programs were designed](added-programs.md). See the [candidate counts and selection protocol](reproduction.md#development-data-and-selection) before interpreting this as a low-data result.
+## Source manifest
 
-## Download only the required shards
-
-From the repository root in a Python 3.11 environment, run
-
-```bash
-python -m pip install -e '.[data]'
-python -m zero_setup.prepare --tasks hammer microwave assembly
-```
-
-For one task, use e.g. `python -m zero_setup.prepare --tasks microwave`. Omitting `--tasks` prepares the three original templates below. The default download uses the Hugging Face cache. To choose a different cache, pass `--cache-dir /path/to/cache`. To reuse a complete cache offline, set `HF_HUB_OFFLINE=1` and use the same cache directory.
-
-| Task | Dataset directory | Episode index | Frames in episode | Wrist RGB indices used | Files | Download |
-|---|---|---:|---:|---|---:|---:|
-| Hammer | `hammer_nail` | 5 | 266 | 0, 17, 24, 28, 32, 36 | 3 | 215.5 MB |
-| Microwave | `bimanual_microwave_cook` | 32 | 509 | Left 0–31, right 0–79 | 4 | 454.2 MB |
-| Assembly | `bimanual_assembly` | 62 | 455 | Both 0, 10, 20, 30, 40, 50 | 4 | 444.8 MB |
-
-The 11 files total 1,114,434,288 bytes. Video and Parquet shards contain multiple episodes. The builders select only the indices above, all zero-based. Each task downloads one episode metadata file, one data file and one MP4 file per wrist. No external camera video is required. [The manifest](../zero_setup/prepare.py) pins revision `5a57c54e55dc5858dd9fb949c5f67c0c9716e6b3` and checks each file against its SHA-256 digest before decoding.
-
-## Seven additional templates
-
-```bash
-python -m zero_setup.prepare --tasks water ipad bucket glasses tongs photo hanoi
-```
-
-These add 24 files totaling 2,220,585,437 bytes. Each task uses shard 000 for episode metadata, state and actions, and each wrist video. [Program details](added-programs.md) give the online views. The offline frame lists are in each builder's `REQUIRED_FRAMES`. The template includes the original commands for the replay control.
-
-| Program and builder | Dataset directory | Episode | Frames | Download |
+| Task and builder | Dataset directory | Episode | Frames | Shard download |
 |---|---|---:|---:|---:|
+| [Mouse](../zero_setup/mouse.py) | `click_mouse` | — | — | None |
+| [Hammer](../zero_setup/fit_hammer.py) | `hammer_nail` | 5 | 266 | 215.5 MB |
 | [Water](../zero_setup/fit_water.py) | `water_plant` | 3 | 335 | 217.9 MB |
-| [iPad](../zero_setup/fit_ipad.py) | `bimanual_unlock_ipad` | 1 | 304 | 435.3 MB |
 | [Bucket](../zero_setup/fit_bucket.py) | `pick_bucket` | 22 | 364 | 223.1 MB |
 | [Glasses](../zero_setup/fit_glasses.py) | `fold_glasses` | 12 | 340 | 221.5 MB |
 | [Tongs](../zero_setup/fit_tongs.py) | `pinch_tongs` | 0 | 401 | 220.8 MB |
+| [Microwave](../zero_setup/fit_microwave.py) | `bimanual_microwave_cook` | 32 | 509 | 454.2 MB |
+| [Assembly](../zero_setup/fit_assembly.py) | `bimanual_assembly` | 62 | 455 | 444.8 MB |
+| [iPad](../zero_setup/fit_ipad.py) | `bimanual_unlock_ipad` | 1 | 304 | 435.3 MB |
 | [Photo](../zero_setup/fit_photo.py) | `bimanual_photograph` | 25 | 275 | 436.3 MB |
 | [Hanoi](../zero_setup/fit_hanoi.py) | `bimanual_hanoi` | 14 | 942 | 465.8 MB |
+
+The [download manifest](../zero_setup/prepare.py) pins dataset revision `5a57c54e55dc5858dd9fb949c5f67c0c9716e6b3`. The 35 required files total 3,335,019,725 bytes. Each task uses episode metadata, a data shard and one video shard per wrist. Files contain multiple episodes. SHA-256 verification precedes decoding.
+
+## Build locally
+
+```bash
+python -m pip install -e '.[data]' -c constraints.txt
+python -m zero_setup.prepare                          # all ten templates
+python -m zero_setup.prepare --tasks water assembly   # or a subset
+```
+
+The default downloader uses the Hugging Face cache. Use `--cache-dir /path/to/cache` for a specific directory and `HF_HUB_OFFLINE=1` for a populated offline cache.
 
 ## Use an existing local dataset
 
 Passing `--data` disables downloads. Supply the extracted `rand_full` directory or its parent. Keep the official filenames and directory structure. A subset containing the original shards for the requested tasks is sufficient.
 
 ```bash
-python -m zero_setup.prepare --tasks hammer microwave assembly \
+python -m zero_setup.prepare --tasks hammer \
   --data /path/to/dexjoco_lerobot_datasets_rand_full
 ```
 
@@ -67,25 +56,26 @@ By default, the builder creates one `zero_setup/models/<task>.npz` per requested
 
 ```bash
 export DEXJOCO_POLICY_MODELS="$HOME/.cache/dexjoco-policy-models"
-python -m zero_setup.prepare --tasks hammer microwave assembly
-python - <<'PY'
-from zero_setup.controller import read_model
-
-for task, episode in (("hammer", 5), ("microwave", 32), ("assembly", 62)):
-    model = read_model(task)
-    assert int(model["episode"]) == episode
-    print(task, sorted(model))
-PY
+python -m zero_setup.prepare
 ```
 
-The builder replaces each template only after the new archive has been written. Keep the same files while resuming an evaluation. Floating-point libraries can produce small differences in triangulation, and archive hashes may differ across installations.
+Templates are replaced atomically. Keep the same templates during a resumed evaluation. Differences in floating-point libraries may alter geometry estimates and archive digests.
 
-## What the templates contain
+## What is extracted
 
-The reader filters Parquet rows by `episode_index`, orders them by `frame_index` and extracts `observation.state` and `action`. The two vectors have 23 and 22 values per arm, respectively. It maps the requested wrist frames to the correct MP4 timestamps using the episode metadata. The builders use these signals and [fixed wrist calibration](../zero_setup/calibration.json). They require no object poses, contact labels, task rewards or manual annotation of target pixels.
+The reader orders a selected episode by frame index, loads `observation.state` and `action` and resolves wrist video timestamps from metadata. Per-arm dimensions are 23 measured values and 22 absolute targets. Each builder declares its offline `REQUIRED_FRAMES`. The [policy guide](policies.md) lists the separate online image schedule.
 
-- [Hammer](../zero_setup/fit_hammer.py) estimates nail and handle references from multiple wrist views, extracts timing from wrist height and keeps the first 178 commands.
-- [Microwave](../zero_setup/fit_microwave.py) estimates a red target center from right-wrist parallax and a vertical displacement scale from the left-wrist image sequence. The template stores the command trajectory, two reference images, a segmentation mask and corresponding reference values.
-- [Assembly](../zero_setup/fit_assembly.py) uses both wrists to recover a reference work surface. It retains the command trajectory, grasp indices, peg and socket contours and alignment references.
+Builders store geometric references, timing and selected commands. Some store images or masks extracted from RGB. For instance, hammer retains the first 178 commands, microwave stores two reference views and a color-derived mask, and assembly keeps contours for both grasps. Programs with replay controls retain a copy of the original action sequence before fitting. No object poses, contact labels, rewards or hand-annotated target pixels are used. Keep demonstration-derived archives out of source control and consult the [dataset card](https://huggingface.co/datasets/DexJoCo/DexJoCo-Datasets-LeRobot) before redistributing them.
 
-The generated archives contain demonstration-derived data, including RGB pixels and robot commands. Keep them out of source control and consult the [upstream dataset card](https://huggingface.co/datasets/DexJoCo/DexJoCo-Datasets-LeRobot) before sharing them.
+## Development and selection
+
+Using one stored trajectory per program does not describe the development budget. The builders reconstruct selected templates without repeating the search. The following decisions used development scenes and the simulator's episode outcomes.
+
+- Hammer template 5 followed a screen of eight candidate demonstrations on five development scenes. Three were compared further on 20 scenes.
+- Microwave template 32 was the shortest of the four demonstrations passing three development scenes among the 55 shortest candidates screened.
+- Assembly template 62 followed a screen of ten candidates on six development scenes, with further evaluation of two finalists.
+- The [initial development sweep](../results/controls/development.csv) has 160 **raw replay** trials. For each of bucket, glasses, tongs, photo and Hanoi we screened eight short candidates with wrist footage in the first shards, on seeds 97100–97103. This file describes that sweep only. Additional design choices used development scenes in 97100–97119 and, for some programs, 97200–97219.
+- Bucket episode 22 passed 4/4. No glasses or photo candidate passed on the four seeds, so short trajectories were used. Hanoi episode 14 gave the only passing replay in that sweep. Tracking feedback changed the development score on bucket from 14 to 16 of 20, on Hanoi from 6 to 8, and on glasses from 7 to 5. We omitted it for glasses.
+- Tongs episode 0 had 0/4 in the initial sweep. With wrist feedback it passed 20/20 versus 17/20 for episode 19 on 97100–97119. We selected episode 0. Water used a median-length example and iPad a short example. Water's landmark detector and the iPad correction were also developed using simulated outcomes.
+
+The search included seeds 97100–97119 and, for some tasks, 97200–97219. The tapping schedule used 97500–97519. See the [development log](../results/development.csv) and [scoring checks](review.md). The main seeds come from disjoint ranges. Some main scenes have been evaluated more than once. Future policy development should reserve new scenes.

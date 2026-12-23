@@ -1,7 +1,7 @@
-"""Render seven native, illustrative DexJoCo runs in one synchronized GIF.
+"""Render eleven native, illustrative DexJoCo runs in one synchronized GIF.
 
 Run `python -m scripts.preview_tasks` from the repository root with the sim extra,
-all seven additional templates and FFmpeg on PATH. These seeds are for display
+all ten demonstration templates and FFmpeg on PATH. These seeds are for display
 only. For each task show the first native success, or the first failure if none
 succeeded in four attempts. Each panel spans its own reset to termination,
 sampled every six control steps and resampled to a common duration. For
@@ -20,13 +20,17 @@ import cv2
 import numpy as np
 
 from zero_setup.controller import Controller, model_path
-from zero_setup.sim import EXTRA_TASKS, rollout
+from zero_setup.sim import TASKS, rollout
 
 TITLES = {
+    "mouse": "Click mouse",
+    "hammer": "Hammer nail",
     "water": "Water plant",
     "bucket": "Pick bucket",
     "glasses": "Fold glasses",
     "tongs": "Pinch tongs",
+    "microwave": "Microwave",
+    "assembly": "Assembly",
     "ipad": "Unlock iPad",
     "photo": "Photograph",
     "hanoi": "Hanoi",
@@ -70,7 +74,7 @@ def capture(key, seed):
     from dexjoco.tasks import CONFIG_MAPPING
 
     cv2.setNumThreads(1)
-    task = EXTRA_TASKS[key]
+    task = TASKS[key]
     policy = Controller(key)
     env = CONFIG_MAPPING[task.name]().get_environment(
         policy_mode=True,
@@ -177,7 +181,7 @@ def tile_header(title, seed, success, steps):
 def legend(progress):
     tile = np.full(((HEADER + SIZE) * 2, SIZE * 2, 3), NAVY, np.uint8)
     text(tile, "DexJoCo", 32, 98, 1.95, bold=True)
-    text(tile, "rand_full", 34, 156, 1.05, MINT, bold=True)
+    text(tile, "11 tasks  /  rand_full", 34, 156, 1.0, MINT, bold=True)
     cv2.line(tile, (34, 201), (2 * SIZE - 34, 201), (52, 83, 102), 2)
     text(tile, "Example runs", 34, 264, 1.19, bold=True)
     text(tile, "First pass in up to 4 tries", 34, 318, 0.85, MUTED, bold=True)
@@ -191,9 +195,9 @@ def legend(progress):
 
 
 def montage(clips):
-    """Place four single-arm tasks above the three bimanual tasks and the key."""
+    """Show each policy once and reserve the final tile for the legend."""
     h, w = HEADER + SIZE, SIZE
-    canvas = np.full((2 * h + GAP, 4 * w + 3 * GAP, 3), (7, 21, 32), np.uint8)
+    canvas = np.full((3 * h + 2 * GAP, 4 * w + 3 * GAP, 3), (7, 21, 32), np.uint8)
     panels = []
     for i, (task, title) in enumerate(TITLES.items()):
         seed, success, steps, frames = clips[task]
@@ -209,7 +213,7 @@ def montage(clips):
 
 def encode(clips, path):
     """Use a shared palette and ordered dithering to reduce flicker and GIF size."""
-    height, width = 2 * (HEADER + SIZE) + GAP, 4 * SIZE + 3 * GAP
+    height, width = 3 * (HEADER + SIZE) + 2 * GAP, 4 * SIZE + 3 * GAP
     path.parent.mkdir(parents=True, exist_ok=True)
     graph = (
         "split[a][b];[a]palettegen=max_colors=256[p];"
@@ -258,13 +262,13 @@ def encode(clips, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("figures/additional.gif"))
+    parser.add_argument("--output", type=Path, default=Path("figures/tasks.gif"))
     args = parser.parse_args()
     if args.output.suffix.lower() != ".gif":
         parser.error("--output must be a GIF path")
     if not shutil.which("ffmpeg"):
         parser.error("Install FFmpeg to encode the animated preview")
-    missing = [name for name in TITLES if not model_path(name).is_file()]
+    missing = [name for name in TITLES if name != "mouse" and not model_path(name).is_file()]
     if missing:
         parser.error(
             "Prepare missing models with python -m zero_setup.prepare --tasks " + " ".join(missing)

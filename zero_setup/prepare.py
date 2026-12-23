@@ -46,9 +46,8 @@ SHARDS = {
 }
 
 
-# Leave the original preparer default unchanged. The extension is opt-in.
-DEFAULT_TASKS = tuple(TASKS)
 TASKS.update({key: spec.name for key, spec in EXTRA_TASKS.items()})
+DEFAULT_TASKS = tuple(TASKS)
 SHARDS.update(
     {
         "water": {
@@ -219,7 +218,7 @@ def main(argv=None):
         nargs="+",
         choices=tuple(WRISTS),
         default=list(DEFAULT_TASKS),
-        help="Tasks to prepare. Mouse requires no template.",
+        help="Build all ten templates by default. Mouse requires no template.",
     )
     parser.add_argument(
         "--data",

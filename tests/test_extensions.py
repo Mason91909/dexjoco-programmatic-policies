@@ -1,4 +1,4 @@
-"""Synthetic checks for the seven additional tasks. No DexJoCo, GPU or dataset."""
+"""Synthetic checks for programs with paired replay controls. No DexJoCo, GPU or dataset."""
 
 import sys
 from hashlib import sha256
@@ -37,10 +37,10 @@ def image():
     return rgb
 
 
-def test_extension_is_opt_in():
+def test_full_preparation_and_replay_coverage():
     assert set(sim.EXTRA_TASKS) == set(EXPECTED)
     assert set(sim.MAIN_TASKS) == {"mouse", "hammer", "assembly", "microwave"}
-    assert set(prepare.DEFAULT_TASKS) == set(sim.MAIN_TASKS) - {"mouse"}
+    assert set(prepare.DEFAULT_TASKS) == set(sim.TASKS) - {"mouse"}
     for key in sim.MAIN_TASKS:
         with pytest.raises(ValueError):
             controller.Controller(key, model={}, replay=True)

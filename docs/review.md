@@ -1,52 +1,57 @@
-# What the benchmark measures
+# Native success and task behavior
 
-See also the [tongs timing intervention and glasses phase diagnostics](../results/additional/README.md) for two more checks of what success means.
+[Primary records](../results/episodes.csv) · [Controlled checks](../results/controls/README.md) · [Policy inputs](policies.md)
 
-## The mouse counterexample
+These rules come from [DexJoCo `8d23b0f`](https://github.com/brave-eai/dexjoco/tree/8d23b0fab23b17a58c4b55f3942e17013aaf8267/configs/rand_full). A control step spans [ten 2 ms physics updates](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/mujoco_gym_env.py#L19-L38). The limits below are in control steps. Success ends the episode immediately. Water, iPad and Hanoi also have early failure conditions.
 
-The [native task](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_click_mouse_env.py#L592-L645) checks a position threshold and a left-button displacement threshold. When both hold, the display turns blue. Ten consecutive on-pad steps with the display blue suffice. A button pressed before entry can satisfy this rule. A release is optional.
+| Key | Native task and scoring code | Arms | Limit | Required consecutive steps |
+|---|---|---:|---:|---:|
+| `mouse` | [click_mouse](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_click_mouse_env.py#L592-L645) | 1 | 1,200 | 10 |
+| `hammer` | [hammer_nail](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_hammer_nail_env.py#L600-L649) | 1 | 1,000 | 1 |
+| `water` | [water_plant](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_water_plant_env.py#L510-L575) | 1 | 1,000 | 30 |
+| `bucket` | [pick_bucket](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_pick_bucket_env.py#L570-L597) | 1 | 1,200 | 1 |
+| `glasses` | [fold_glasses](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_fold_glasses_env.py#L493-L564) | 1 | 1,200 | 50 |
+| `tongs` | [pinch_tongs](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_pinch_tongs_env.py#L568-L605) | 1 | 1,000 | 30 |
+| `microwave` | [bimanual_microwave_cook](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_microwave_cook_env.py#L592-L607) | 2 | 1,100 | 1 |
+| `assembly` | [bimanual_assembly](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_assembly_env.py#L550-L575) | 2 | 1,500 | 30 |
+| `ipad` | [bimanual_unlock_ipad](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_unlock_ipad_env.py#L786-L850) | 2 | 1,200 | 10 |
+| `photo` | [bimanual_photograph](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_photograph_env.py#L856-L927) | 2 | 1,000 | 1 |
+| `hanoi` | [bimanual_hanoi](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_hanoi_env.py#L688-L846) | 2 | 1,500 | 20 |
 
-The source-checkout push policy had **176 native successes in 200 trials**. In 159 of those successes the button was already down on the sample immediately before the first on-pad down sample. In the installed environment the corresponding count was **160 of 173**. That finding motivated two additional read-only diagnostics in [sim.py](../zero_setup/sim.py).
+## What counts
 
-| Event | Condition on samples taken after each command |
-|---|---|
-| New press on pad | Previous and current samples are on pad. Button changes from up to down. |
-| Ordered click | After that new press, observe a release of the same press without leaving the pad. |
-| Held on entry | Button was down immediately before the first on-pad down sample. This event can coexist with a later new press. |
+- **Mouse.** A button displacement above threshold while on the pad turns the display blue. The mouse must stay on the pad with the display blue for ten consecutive samples. Entry with the button already down can qualify.
+- **Hammer.** Reach the configured nail depth. Hammer contact with sufficient downward speed increments a scripted depth. The test does not measure impact energy or deformation.
+- **Water.** The trigger latches above 0.34 rad and releases below 0.25 rad. While latched, the sprayer's `ref_point` must stay within 20 cm horizontally and ±20 cm vertically of the plant origin. One latched sample outside that cylinder fails immediately. Releasing inside resets the 30-step count. The score measures geometry and trigger state, without simulating water delivery.
+- **Bucket.** The boxed food's body origin must lie inside the world-axis-aligned bounds of eight bucket sites. Each of the four bottom sites must rise at least 15 cm from its reset height. One qualifying sample suffices, even if part of the box protrudes.
+- **Glasses.** Both hinges must exceed 1.1 rad. Relative to the case origin, the glasses' body origin must stay within ±145 mm in world X and Y and between −45 and +27.5 mm in Z. The test ignores case yaw and release. The [configured count is 50](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_fold_glasses_env.py#L193) despite a comment saying 10.
+- **Tongs.** A joint angle ≥ 0.10 rad arms the counter. A subsequent angle ≤ −0.07 rad adds one pinch and clears that flag. Once the count reaches three, the tongs position sensor must stay at least 10 cm above the tabletop for 30 steps. Pinches made before lifting count.
+- **Microwave.** The food must be inside, the door angle magnitude below 0.01 rad and the start button in contact. The scorer does not require heating or sustained pressure.
+- **Assembly.** Keep the peg in contact with the socket bottom for 30 consecutive samples. The score does not measure insertion force or retention after release.
+- **iPad.** New contacts between digit buttons and [right fingertips](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_unlock_ipad_env.py#L385-L390) must enter 1 → 2 → 3. Simultaneous new contacts are processed in geometry-ID order. A wrong digit fails immediately. The screen must remain [unlocked for 10 steps](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_unlock_ipad_env.py#L942-L951). No lift or left-hand grasp is required.
+- **Photo.** In one sample, the camera's viewing site must lie within the target cylinder (16 cm radius, 10 cm half-height), its Z axis must be within 10° of world +X, and the shutter must contact a geometry outside the camera. The score checks neither hand assignment nor image quality.
+- **Hanoi.** [Reset selects the final two moves](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_hanoi_env.py#L360-L364). Small, medium and large start on A, B and C respectively. Stack all three on C, largest at the bottom. Each disk center must be within 40 mm horizontally of C and 12 mm vertically of its expected height, with six-component velocity norm ≤ 0.35. Ten consecutive samples of the same illegal condition end the trial. A settled larger disk on a smaller one is illegal. When all disks are static, an off-post disk at or below 60 mm above the base top is also illegal. The scorer allows any hand assignment or move sequence.
 
-These signals refer to simulator thresholds. They do not identify the finger, the operator's intent, or the number of physical clicks. The native environment can terminate before release. All rates below use **all trials** as the denominator. We report what was observed through termination and never extend the native horizon.
+## Evaluation boundary
 
-### Change one movement
+[The adapter](../zero_setup/sim.py) uses `randomize=True` and `randomize_dynamics=False`. [`rand_full`](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/README.md#L377-L384) adds lighting, tabletop texture and external camera changes to scene placement variation. Policies can request only 640 × 640 wrist RGB. They receive measured TCP pose and 16 finger angles per arm. The [native wrapper](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/tasks/policy_wrappers.py#L5-L74) takes absolute quaternion targets converted from each 22-value command. Dual-arm state and native action order is right pose, left pose, right fingers, left fingers.
 
-Keep perception and approach fixed. In [lift and tap](../zero_setup/click.py), when remaining travel is at most 1.30 estimated pad radii, alternate five steps targeting 1.5 fingertip radii above the estimated wheel and five at the original push height. Continue advancing. This is repeated tapping without a button sensor. The [six development settings](../results/development.csv) used seeds 97500–97519 after a preliminary pilot. The selected schedule observed 14 ordered clicks there. We fixed the schedule before testing seeds 99500–99599.
+Use `info["succeed"]` from the terminating step. Calling a success helper a second time can advance counters, including through [the iPad status getter](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_unlock_ipad_env.py#L964-L975). Task flags and object sensors belong to the evaluator only.
 
-| Environment and variant, 100 each | Native | New press | Press and release |
-|---|---:|---:|---:|
-| Installed · push | 90 | 4 | 0 |
-| Installed · lift and tap | 96 | 92 | 44 |
-| Source · push | 95 | 7 | 1 |
-| Source · lift and tap | 96 | 95 | 42 |
+## Does the score capture the intended movement?
 
-Pairing is by scene seed. Only 2 of 100 pairs had byte-identical first wrist views in each installation. Robot reset poses match across seeds. The two programs run on independently rendered images. This comparison includes variation in rendering.
+The following checks use simulator events for evaluation only. The controller cannot query the events. All diagnostic episodes are kept out of the main success table.
 
-In the installed run, switching from push to lift and tap turned 8 native failures into successes and 2 successes into failures. Ordered clicks gained 44 and lost 0. In the source repeat, native outcomes gained 3 and lost 2. Ordered clicks gained 41 and lost 0. A large change in movement can be mostly invisible to the native score. Testing one deliberate click would require a separate protocol with a longer observation window and a limit on repeated presses.
-
-## Three other gaps between scores and physical skills
-
-- [Hammer](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_hammer_nail_env.py#L600-L649) checks simulated nail depth. Qualifying hammer–nail contact with sufficient downward speed increments a scripted depth. This does not validate impact energy, material deformation or accurate head-on strikes.
-- [Microwave](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_microwave_cook_env.py#L592-L607) checks food inside, door angle magnitude below 0.01 rad and contact with the start button. Heating, press force and sustained switch activation are outside that criterion.
-- [Assembly](https://github.com/brave-eai/dexjoco/blob/8d23b0fab23b17a58c4b55f3942e17013aaf8267/dexjoco/dexjoco/sim/envs/panda_bimanual_assembly_env.py#L550-L575) requires 30 consecutive peg–bottom contact steps. In the installed run, 112 of 177 successes completed while holding the final command after 560 planned steps. Only 19 of those first contacted the bottom during that hold. For many others, time in contact was accumulating already. No force regulation, fit quality or retention after release is measured.
-
-## Reviewer and maintainer decisions
-
-| Reviewer question | Maintainer action | Remaining test |
+| Task | What needs checking | Observed evidence |
 |---|---|---|
-| Could hidden object poses enter through flattened state? | Restrict observation keys before reset, validate dimensions and reject unrequested views. [Tests](../tests/test_evaluation.py) include extra state and forbidden camera cases. | Run a separate policy process for untrusted submissions. |
-| Does a native success describe the behavior? | Keep the official environment untouched for scoring and report extra events with a paired intervention. | Log post-release motion with a separate termination rule. |
-| Can the controller run on physical hardware? | Report jumps between commanded targets. The median episode peak is 338 mm for hammer and 283 mm for mouse. These quantify requested changes. Actual travel can be much smaller. | Add velocity, acceleration, force and collision constraints and repeat the benchmark before hardware testing. |
-| Are demonstrations and colors doing hidden work? | Disclose the candidate searches and exact templates. The visuals rely on recognizable color and geometry. | Randomize appearance beyond this benchmark and compare with the same uncorrected demonstrations. |
-| Do repeated runs match exactly? | Publish both runtimes with matched seeds, command hashes and all failures. | Test calibrated camera drift, observation delay, noise and dynamics shifts one at a time. |
+| [Mouse](../results/controls/README.md) | Did a new press and release occur on the pad? | A button was already down just before the first on-pad down sample in 159 of 176 native passes. |
+| [Tongs](../results/controls/tongs-timing.csv) | Were three full open–close–reopen cycles completed while lifted? | On matched scenes the original timing achieved 0/30 strict passes and the retimed fingers achieved 28/30. |
+| [Glasses](../results/controls/glasses-audit.csv) | Did folding coincide with placement? | In 40 trials, 23 folded and 20 reached the case bounds. Only 13 met both at once and 12 held long enough. |
+| [Assembly](../results/main.csv) | Did contact begin only after the last command was held? | In an installation check, 112/177 successes ended during the hold. Only 19 of those first contacted the bottom during the hold. |
 
-### Scope of the evidence
+### Assumptions and limits
 
-There is no per-scene manual measurement. Camera intrinsics, hand–eye calibration, robot geometry, synchronized observations and a known task are supplied. These experiments measure performance under DexJoCo's visual and placement randomization with dynamics randomization disabled. They do not isolate the contribution of each perception component. The code and diagnostics share a process. The input filter addresses accidental leakage. It is not a security sandbox.
+- The [controller input tests](../tests/test_evaluation.py) reject extra state and unrequested views. Diagnostics and policies share a process. This protects against accidental input leakage, not malicious code.
+- The camera mount, wrist calibration and robot geometry are fixed. Timing, colors and appearance assumptions are task dependent. [Development choices](data.md) used simulator outcomes.
+- Consecutive requested targets can jump by hundreds of millimeters. Physical movement can be smaller. No hardware speed, force or collision protection has been tested.
+- Some rendered pixels and action sequences differ across repeat runs on nominally identical seeds. See the [reproducibility checks](../results/README.md).

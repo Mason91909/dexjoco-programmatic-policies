@@ -75,7 +75,7 @@ class Controller:
         module = "click" if mouse_mode == "click" else task
         if replay:
             if task in ("mouse", "hammer", "microwave", "assembly"):
-                raise ValueError("Replay is defined only for the seven additional tasks")
+                raise ValueError("No unmodified replay template for this task")
             module = "replay"
         self.program = importlib.import_module(f"zero_setup.{module}")
         self.frames = {0: self.wrists, **self.program.FRAMES}

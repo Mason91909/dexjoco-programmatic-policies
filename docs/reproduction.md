@@ -1,12 +1,10 @@
-# Reproduce the evaluations
+# Reproduce the eleven-task suite
 
-The reference platform was Ubuntu 22.04 on x86-64, Python 3.11.18, MuJoCo 3.4.0 and NVIDIA EGL (RTX 5080, driver 595.99.02). There is no neural network to train. CPU-only machines can inspect the published data and run the unit tests. The simulator requires a working renderer.
-
-Sections 2–4 describe the original four tasks. The [additional seven](../results/additional/README.md) use the same installation. They have their own preparation command, replay controls and audit scripts.
+[Policy interface](policies.md) · [Template manifest](data.md) · [Scoring](review.md) · [Published trials](../results/README.md)
 
 ## 1. Install
 
-Run from the repository root. Use a clean Python 3.11 environment, with no unrelated packages on `PYTHONPATH`. On minimal Ubuntu installations the EGL driver, `libegl1`, `libgl1` and `libglib2.0-0` may be needed.
+The reference environment used Ubuntu 22.04 on x86-64, Python 3.11.18, MuJoCo 3.4.0 and NVIDIA EGL. Run from the repository root with a clean Python environment. No model training is required.
 
 ```bash
 python3.11 -m venv .venv
@@ -17,61 +15,60 @@ python -m pip check
 bash scripts/check.sh
 ```
 
-The `sim` extra downloads the [DexJoCo source archive](https://github.com/brave-eai/dexjoco/tree/8d23b0fab23b17a58c4b55f3942e17013aaf8267) and builds its `dexjoco/` subdirectory. The reference wheel was built locally at this commit. To reuse a local checkout instead of downloading the archive, install `'.[data,dev]'` and run `python -m pip install -c constraints.txt /path/to/dexjoco/dexjoco`, where the final directory contains the upstream `pyproject.toml`. Do not pass the checkout root.
+For a CPU-only review of the recorded results, install `'.[dev]'` and run `python -m scripts.scorecard`. Tests requiring Parquet or video decoding may skip without `.[data]`. The project requires neither a dataset nor a simulator to verify the published success table.
 
-**Without a simulator**, use `python -m pip install -e '.[dev]'` and `bash scripts/check.sh`. Tests requiring Parquet and video codecs skip until `[data]` is installed. To just read the scores run `python -m zero_setup.summary` from this repository root. This command reads committed CSV files, without running any episode.
+The simulation dependency builds the `dexjoco/` subdirectory of the [pinned source archive](https://github.com/brave-eai/dexjoco/tree/8d23b0fab23b17a58c4b55f3942e17013aaf8267). For a local copy install `'.[data,dev]'` and then `python -m pip install -c constraints.txt /path/to/dexjoco/dexjoco`, pointing at the upstream directory containing `pyproject.toml`.
 
-## 2. Run one scene
+## 2. Run the suite
+
+The [entry point](../scripts/reproduce.sh) builds the required templates and runs all eleven tasks. The first run fetches 35 verified shards totaling about 3.34 GB. Keep the same data cache, rendering backend and template files when resuming.
 
 ```bash
 export MUJOCO_GL=egl
-python -m zero_setup.evaluate --tasks mouse --start 99500 --count 1 --output runs/smoke
-python -m zero_setup.summary --runs runs/smoke
+WORKERS=2 bash scripts/reproduce.sh --smoke
+WORKERS=2 bash scripts/reproduce.sh
 ```
 
-Inspect `runs/smoke/mouse/99500.json`. It contains the outcome, number of steps, stability flags, diagnostics, command digest, initial robot state digest, view timestamps and RGB hashes. It has no raw video. The two mouse modes need separate output directories.
+| Mode | Episodes | Default output |
+|---|---:|---|
+| `--prepare-only` | 0 | `zero_setup/models/` or `DEXJOCO_POLICY_MODELS` |
+| `--smoke` | 11, one per task | `runs/smoke-suite/` |
+| Default | 2,200 | `runs/reproduction/` |
+| `--controls` | 2,200 policy episodes and 1,600 control episodes | `runs/reproduction/` and its `controls/` directory |
 
-If EGL initialization fails, check the host renderer and driver access. A different OpenGL backend may change pixels and outcomes. Keep each backend in a separate output directory and report the backend when comparing results.
-
-## 3. Prepare templates and run the study
-
-The [data guide](data.md) explains the public files, hashes and local-data option. Preparation writes three templates. For a noneditable installation, set `DEXJOCO_POLICY_MODELS` to a writable path **before** preparing and keep it set during evaluation.
+Use `--controls` with the same output root to reuse the policy episodes. Policy runs export `episodes.csv` and `scorecard.csv`. Controls also produce `controls/pairs.csv`, `controls/builds.json` and `controls/mouse.csv`. A smoke run verifies the pipeline. A single scene per task cannot estimate the success rate.
 
 ```bash
-python -m zero_setup.prepare --tasks hammer microwave assembly
-python -m zero_setup.evaluate --tasks hammer mouse microwave assembly \
-    --start 99000 --count 1 --output runs/four
-WORKERS=2 bash scripts/reproduce.sh runs/reproduction
+# Local data, with downloads disabled
+bash scripts/reproduce.sh --data /path/to/dexjoco_lerobot_datasets_rand_full --prepare-only
+
+# Reuse prepared templates and run the full protocol including matched controls
+WORKERS=2 bash scripts/reproduce.sh --skip-prepare --controls
+
+# A single task and one independent output directory
+python -m zero_setup.evaluate --tasks assembly --start 99000 --count 1 --output runs/one
+python -m zero_setup.summary --runs runs/one
 ```
 
-[The script](../scripts/reproduce.sh) runs the following protocol. To resume an interrupted run, execute the same command. A modified payload, controller version or template digest triggers an error. Choose a new output directory for changed code or dependencies. Do not run two coordinators against the same output path.
+Set `WORKERS=1` if memory is limited. A positional path changes the output directory, for example `bash scripts/reproduce.sh runs/check-b --smoke --skip-prepare`. Keep smoke and full runs in separate directories. Never run two coordinators against one output path.
 
-| Experiment | Seeds inclusive | Trials | Record path under `runs/reproduction/` |
-|---|---|---:|---|
-| Main, four tasks, mouse push | 99000–99099, 99300–99399 | 800 | `main/<task>/<seed>.json` |
-| Mouse push | 99500–99599 | 100 | `push/mouse/<seed>.json` |
-| Mouse lift and tap | 99500–99599 | 100 | `click/mouse/<seed>.json` |
+## 3. Check the protocol
 
-By default two worker processes run concurrently. Use `WORKERS=1` if resources are limited. Each trial gets a fresh process. The simulator receives `policy_mode=True`, `randomize=True`, `randomize_dynamics=False`, `render_mode="rgb_array"` and the listed seed. This is the visual and placement randomization configuration referred to here as `rand_full`. There is no object-only arm of this study. Step limits are hammer 1,000, mouse 1,200, microwave 1,100 and assembly 1,500.
+| Purpose | Seeds, inclusive | Record selection |
+|---|---|---|
+| Policy evaluation | 99000–99099 and 99300–99399 | One episode per task and seed |
+| Raw demonstration replay | Same seeds | Only tasks with a matching unmodified template |
+| Finger timing checks | 99500–99599 | Both push and lift-and-tap variants |
+| Behavior audits | 99700–99739 or 99800–99829 | [Separate event definitions and commands](../results/controls/README.md) |
+| Gallery | 99900–99903 | First native pass per task, otherwise the first failure |
 
-The adapter skips real-time sleeping and rendering on steps without a camera request. It keeps the native physics substeps and success rule. Success requires the environment's `info["succeed"]` with no MuJoCo warning or simulated-clock error above 10 µs. An unfinished trial or invalid observation raises an error. The summary checks all expected seeds, including failures. A process crash cannot silently reduce the denominator.
+- The [evaluation adapter](../zero_setup/sim.py) requests `policy_mode=True`, `randomize=True`, `randomize_dynamics=False` and `render_mode="rgb_array"`. The visual and placement randomization corresponds to `rand_full`. There is no object-only score for these programs.
+- Each trial starts a fresh simulator process. The adapter skips real-time sleep and unused frames while keeping the 20 ms control period and native physics updates. A pass requires the terminating `info["succeed"]`, no MuJoCo warning and simulated time drift of at most 10 µs.
+- Every run saves a JSON per episode under `policy/<task>/<seed>.json`. Repeating the command verifies checksums and skips matching records. Changed files, builds or templates require a separate output directory. Missing or duplicate episodes fail validation.
+- The [published evaluation](../results/README.md) consolidates compatible source-checkout records. An installed build or a different graphics stack can produce slightly different images, commands and outcomes. Use the supplied logs to reproduce published counts exactly. Use fresh seeds for new development.
 
-## 4. Compare
+## 4. Render the gallery
 
-```bash
-python -m zero_setup.summary --runs runs/reproduction/main --protocol main
-python -m zero_setup.summary --runs runs/reproduction/push runs/reproduction/click --protocol mouse
-```
+After preparing templates, install FFmpeg on the system path and run `python -m scripts.preview_tasks`. It writes `figures/tasks.gif`. The recorder samples an external camera outside the policy, normalizes each clip's duration and prints the attempted seeds and outcomes. The recording is for illustration only.
 
-The script writes `main.csv` and `mouse.csv` under the run directory. Compare to the [published records](../results/README.md) by task, mode and seed. Do not expect bitwise reproducibility across graphics stacks. Matching initial robot-state hashes alone cannot establish that object geometry and pixels are identical.
-
-### Development data and selection
-
-The programs evolved on this benchmark. The first main batch reuses scenes from an earlier comparison. The second batch was added for replication. The packaged reruns revisit both batches. A future study should reserve unseen seeds and new objects.
-
-- Hammer template 5 followed a screen of eight candidate demonstrations on five development scenes. Three were compared further on 20 scenes.
-- Microwave template 32 was the shortest of the four demonstrations passing three development scenes among the 55 shortest candidates screened.
-- Assembly template 62 followed a screen of ten candidates on six development scenes, with further evaluation of two finalists.
-- Those searches used seeds in 97100–97119. The templates were fixed before the main evaluation. The preparation script reconstructs the selected artifacts and does not repeat selection. The separate [mouse ablation](review.md) used development seeds 97500–97519.
-
-A single stored example per task understates development effort. This setup does not establish one-shot learning or a fair comparison against models trained under a different data budget.
+If EGL fails, check GPU driver access and the host packages `libegl1`, `libgl1` and `libglib2.0-0`. On a read-only installation set `DEXJOCO_POLICY_MODELS` to a writable path before both preparation and evaluation.
